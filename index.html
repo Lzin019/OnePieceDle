@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>One Piece Dle Plus - Versão Ultra</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Oswald', sans-serif;
+            color: white;
+            overflow-x: hidden;
+            background-color: #0c1a2b;
+            /* Fundo com imagem temática do anime */
+            background-image: 
+                linear-gradient(rgba(12, 26, 43, 0.7), rgba(12, 26, 43, 0.9)),
+                url('https://images.alphacoders.com/131/1310659.jpg');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 50% -20%, #1e40af 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+            opacity: 0.5;
+        }
+
+        .correct { background-color: #22c55e; border-color: #16a34a; }
+        .partial { background-color: #eab308; border-color: #ca8a04; }
+        .wrong { background-color: #ef4444; border-color: #dc2626; }
+        
+        /* Animação de revelação suave */
+        .reveal-cell {
+            opacity: 0;
+            transform: translateY(10px);
+            animation: reveal 0.4s ease-out forwards;
+        }
+
+        @keyframes reveal {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 8px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: #0f172a; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+        .tab-active {
+            border-bottom: 4px solid #eab308;
+            color: #eab308;
+            text-shadow: 0 0 10px rgba(234, 179, 8, 0.5);
+        }
+
+        .hint-pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4">
+
+    <!-- Cabeçalho -->
+    <header class="text-center mb-6 mt-4">
+        <h1 class="text-7xl font-bold text-yellow-500 tracking-tighter uppercase italic drop-shadow-[0_5px_15px_rgba(0,0,0,0.8)]">One Piece Dle</h1>
+        <div class="flex justify-center gap-6 mt-6">
+            <button onclick="switchMode('classic')" id="btnClassic" class="pb-2 px-4 font-bold tracking-widest tab-active transition-all text-xl uppercase">Personagens</button>
+            <button onclick="switchMode('fruit')" id="btnFruit" class="pb-2 px-4 font-bold tracking-widest text-slate-300 hover:text-white transition-all text-xl uppercase">Devil Fruit</button>
+        </div>
+    </header>
+
+    <!-- Contentor do Jogo -->
+    <main class="w-full max-w-5xl">
+        
+        <!-- MODO CHARACTERS -->
+        <div id="modeClassic">
+            <div id="hintContainer" class="max-w-2xl mx-auto mb-6 flex flex-wrap justify-center gap-3 min-h-[50px]"></div>
+
+            <div class="relative mb-8 max-w-2xl mx-auto">
+                <input 
+                    type="text" 
+                    id="charInput" 
+                    placeholder="Quem é o personagem?" 
+                    class="w-full p-5 rounded-xl bg-slate-900/90 border-2 border-slate-700 focus:border-yellow-500 outline-none transition-all text-2xl shadow-2xl backdrop-blur-md text-white"
+                />
+                <div id="results" class="absolute w-full mt-2 bg-slate-900 rounded-xl shadow-2xl z-50 max-h-80 overflow-y-auto hidden custom-scrollbar border border-slate-700"></div>
+            </div>
+
+            <div class="grid grid-cols-7 gap-3 mb-4 px-2 font-bold text-center text-[10px] md:text-sm text-yellow-500 uppercase tracking-widest">
+                <div>Poster</div>
+                <div>Gén.</div>
+                <div>Afiliação</div>
+                <div>Fruta</div>
+                <div>Origem</div>
+                <div>Altura</div>
+                <div>Recompensa</div>
+            </div>
+
+            <div id="guesses" class="space-y-4"></div>
+        </div>
+
+        <!-- MODO DEVIL FRUIT -->
+        <div id="modeFruit" class="hidden text-center max-w-2xl mx-auto">
+            <div class="glass-panel p-8 rounded-3xl border-2 border-dashed border-yellow-500/30 mb-6 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-yellow-500/50"></div>
+                <h3 class="text-yellow-500 uppercase tracking-widest mb-4 font-bold">Dica da Fruta:</h3>
+                <p id="fruitHint" class="text-2xl font-bold italic text-white leading-relaxed">"..."</p>
+            </div>
+            
+            <div class="relative">
+                <input 
+                    type="text" 
+                    id="fruitInput" 
+                    placeholder="Pesquise por nome da fruta ou utilizador..." 
+                    class="w-full p-5 rounded-xl bg-slate-900/90 border-2 border-slate-700 focus:border-yellow-500 outline-none transition-all text-2xl shadow-2xl backdrop-blur-md text-white"
+                />
+                <div id="fruitResults" class="absolute w-full mt-2 bg-slate-900 rounded-xl shadow-2xl z-50 max-h-80 overflow-y-auto hidden custom-scrollbar border border-slate-700 text-left"></div>
+            </div>
+            <p id="fruitFeedback" class="mt-4 font-bold text-xl h-8"></p>
+        </div>
+
+    </main>
+
+    <!-- Modal de Vitória -->
+    <div id="winModal" class="fixed inset-0 bg-black/95 flex items-center justify-center hidden z-[100] p-4 backdrop-blur-md">
+        <div class="bg-slate-900 p-10 rounded-3xl max-w-sm w-full text-center border-4 border-yellow-500 shadow-[0_0_60px_rgba(234,179,8,0.4)]">
+            <h2 class="text-5xl font-black text-yellow-500 mb-2 uppercase italic tracking-tighter">VITÓRIA!</h2>
+            <div id="winnerDisplay" class="my-6"></div>
+            <p id="winStats" class="mb-8 text-xl text-slate-300"></p>
+            <button onclick="location.reload()" class="w-full bg-yellow-500 text-slate-900 font-black py-4 px-6 rounded-xl hover:bg-yellow-400 transition-all transform hover:scale-105 active:scale-95 shadow-lg">
+                JOGAR NOVAMENTE
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const characters = [
+            // Mugiwaras
+            { name: "Monkey D. Luffy", gender: "Masculino", affiliation: "Chapéus de Palha", fruit: "Zoan Mítica", fruitSpecific: "Hito Hito no Mi, Modelo: Nika", origin: "East Blue", height: 174, bounty: 3000000000, img: "🍖", status: "Vivo" },
+            { name: "Roronoa Zoro", gender: "Masculino", affiliation: "Chapéus de Palha", fruit: "Nenhuma", fruitSpecific: "Nenhuma", origin: "East Blue", height: 181, bounty: 1111000000, img: "⚔️", status: "Vivo" },
+            { name: "Nami", gender: "Feminino", affiliation: "Chapéus de Palha", fruit: "Nenhuma", fruitSpecific: "Nenhuma", origin: "East Blue", height: 170, bounty: 366000000, img: "🍊", status: "Vivo" },
+            { name: "Sanji", gender: "Masculino", affiliation: "Chapéus de Palha", fruit: "Nenhuma", fruitSpecific: "Nenhuma", origin: "North Blue", height: 180, bounty: 1032000000, img: "🚬", status: "Vivo" },
+            { name: "Usopp", gender: "Masculino", affiliation: "Chapéus de Palha", fruit: "Nenhuma", fruitSpecific: "Nenhuma", origin: "East Blue", height: 176, bounty: 500000000, img: "🎯", status: "Vivo" },
+            { name: "Tony Tony Chopper", gender: "Masculino", affiliation: "Chapéus de Palha", fruit: "Zoan", fruitSpecific: "Hito Hito no Mi", origin: "Grand Line", height: 90, bounty: 1000, img: "🧪", status: "Vivo" },
+            { name: "Nico Robin", gender: "Feminino", affiliation: "Chapéus de Palha", fruit: "Paramecia", fruitSpecific: "Hana Hana no Mi", origin: "West Blue", height: 188, bounty: 930000000, img: "📖", status: "Vivo" },
+            { name: "Franky", gender: "Masculino", affiliation: "Chapéus de Palha", fruit: "Nenhuma", fruitSpecific: "Nenhuma", origin: "South Blue", height: 240, bounty: 394000000, img: "🤖", status: "Vivo" },
+            { name: "Brook", gender: "Masculino", affiliation: "Chapéus de Palha", fruit: "Paramecia", fruitSpecific: "Yomi Yomi no Mi", origin: "West Blue", height: 277, bounty: 383000000, img: "💀", status: "Vivo" },
+            { name: "Jinbe", gender: "Masculino", affiliation: "Chapéus de Palha", fruit: "Nenhuma", fruitSpecific: "Nenhuma", origin: "Grand Line", height: 301, bounty: 1100000000, img: "🦈", status: "Vivo" },
+            
+            // Yonko e Piratas Importantes
+            { name: "Shanks", gender: "Masculino", affiliation: "Piratas do Ruivo", fruit: "Nenhuma", fruitSpecific: "Nenhuma", origin: "West Blue", height: 199, bounty: 4048900000, img: "🚩", status: "Vivo" },
+            { name: "Marshall D. Teach", gender: "Masculino", affiliation: "Piratas do Barba Negra", fruit: "Logia / Paramecia", fruitSpecific: "Yami Yami / Gura Gura", origin: "Grand Line", height: 344, bounty: 3996000000, img: "🌑", status: "Vivo" },
+            { name: "Edward Newgate", gender: "Masculino", affiliation: "Piratas Barba Branca", fruit: "Paramecia", fruitSpecific: "Gura Gura no Mi", origin: "Grand Line", height: 666, bounty: 5046000000, img: "⚓", status: "Morto" },
+            { name: "Charlotte Linlin", gender: "Feminino", affiliation: "Piratas Big Mom", fruit: "Paramecia", fruitSpecific: "Soru Soru no Mi", origin: "Grand Line", height: 880, bounty: 4388000000, img: "🍰", status: "Desconhecido" },
+            { name: "Kaido", gender: "Masculino", affiliation: "Piratas Fera", fruit: "Zoan Mítica", fruitSpecific: "Uo Uo no Mi, Modelo: Seiryu", origin: "Grand Line", height: 710, bounty: 4611100000, img: "🐉", status: "Desconhecido" },
+            { name: "Buggy", gender: "Masculino", affiliation: "Cross Guild", fruit: "Paramecia", fruitSpecific: "Bara Bara no Mi", origin: "Grand Line", height: 192, bounty: 3189000000, img: "🤡", status: "Vivo" },
+            { name: "Gol D. Roger", gender: "Masculino", affiliation: "Piratas do Roger", fruit: "Nenhuma", fruitSpecific: "Nenhuma", origin: "East Blue", height: 274, bounty: 5564800000, img: "👑", status: "Morto" },
+            { name: "Trafalgar Law", gender: "Masculino", affiliation: "Piratas Heart", fruit: "Paramecia", fruitSpecific: "Ope Ope no Mi", origin: "North Blue", height: 191, bounty: 3000000000, img: "🏥", status: "Vivo" },
+            { name: "Eustass Kid", gender: "Masculino", affiliation: "Piratas Kid", fruit: "Paramecia", fruitSpecific: "Jiki Jiki no Mi", origin: "South Blue", height: 205, bounty: 3000000000, img: "🧲", status: "Vivo" },
+            
+            // Marinha e Governo
+            { name: "Akainu", gender: "Masculino", affiliation: "Marinha", fruit: "Logia", fruitSpecific: "Magu Magu no Mi", origin: "North Blue", height: 306, bounty: 0, img: "🌋", status: "Vivo" },
+            { name: "Kizaru", gender: "Masculino", affiliation: "Marinha", fruit: "Logia", fruitSpecific: "Pika Pika no Mi", origin: "North Blue", height: 302, bounty: 0, img: "✨", status: "Vivo" },
+            { name: "Aokiji", gender: "Masculino", affiliation: "Piratas do Barba Negra", fruit: "Logia", fruitSpecific: "Hie Hie no Mi", origin: "South Blue", height: 298, bounty: 0, img: "❄️", status: "Vivo" },
+            { name: "Fujitora", gender: "Masculino", affiliation: "Marinha", fruit: "Paramecia", fruitSpecific: "Zushi Zushi no Mi", origin: "Grand Line", height: 270, bounty: 0, img: "☄️", status: "Vivo" },
+            { name: "Monkey D. Garp", gender: "Masculino", affiliation: "Marinha", fruit: "Nenhuma", fruitSpecific: "Nenhuma", origin: "East Blue", height: 287, bounty: 0, img: "👊", status: "Vivo" },
+            { name: "Sengoku", gender: "Masculino", affiliation: "Marinha", fruit: "Zoan Mítica", fruitSpecific: "Hito Hito no Mi, Modelo: Daibutsu", origin: "South Blue", height: 278, bounty: 0, img: "🧘", status: "Vivo" },
+            { name: "Rob Lucci", gender: "Masculino", affiliation: "CP0", fruit: "Zoan", fruitSpecific: "Neko Neko no Mi, Modelo: Leopardo", origin: "Grand Line", height: 212, bounty: 0, img: "🐆", status: "Vivo" },
+            
+            // Revolucionários e Outros
+            { name: "Monkey D. Dragon", gender: "Masculino", affiliation: "Exército Revolucionário", fruit: "Desconhecida", fruitSpecific: "Desconhecida", origin: "East Blue", height: 256, bounty: 0, img: "🌪️", status: "Vivo" },
+            { name: "Sabo", gender: "Masculino", affiliation: "Exército Revolucionário", fruit: "Logia", fruitSpecific: "Mera Mera no Mi", origin: "East Blue", height: 187, bounty: 602000000, img: "🔥", status: "Vivo" },
+            { name: "Emporio Ivankov", gender: "Desconhecido", affiliation: "Exército Revolucionário", fruit: "Paramecia", fruitSpecific: "Horu Horu no Mi", origin: "Grand Line", height: 449, bounty: 0, img: "💉", status: "Vivo" },
+            { name: "Bartholomew Kuma", gender: "Masculino", affiliation: "Exército Revolucionário", fruit: "Paramecia", fruitSpecific: "Nikyu Nikyu no Mi", origin: "South Blue", height: 689, bounty: 296000000, img: "🐾", status: "Incapacitado" },
+            
+            // Shichibukai e Antagonistas
+            { name: "Crocodile", gender: "Masculino", affiliation: "Cross Guild", fruit: "Logia", fruitSpecific: "Suna Suna no Mi", origin: "Grand Line", height: 253, bounty: 1965000000, img: "🏜️", status: "Vivo" },
+            { name: "Mihawk", gender: "Masculino", affiliation: "Cross Guild", fruit: "Nenhuma", fruitSpecific: "Nenhuma", origin: "Grand Line", height: 198, bounty: 3590000000, img: "🦅", status: "Vivo" },
+            { name: "Boa Hancock", gender: "Feminino", affiliation: "Piratas Kuja", fruit: "Paramecia", fruitSpecific: "Mero Mero no Mi", origin: "Grand Line", height: 191, bounty: 1659000000, img: "🐍", status: "Vivo" },
+            { name: "Donquixote Doflamingo", gender: "Masculino", affiliation: "Família Donquixote", fruit: "Paramecia", fruitSpecific: "Ito Ito no Mi", origin: "North Blue", height: 305, bounty: 340000000, img: "🕶️", status: "Preso" },
+            { name: "Charlotte Katakuri", gender: "Masculino", affiliation: "Piratas Big Mom", fruit: "Paramecia", fruitSpecific: "Mochi Mochi no Mi", origin: "Grand Line", height: 509, bounty: 1057000000, img: "🍩", status: "Vivo" },
+            { name: "King", gender: "Masculino", affiliation: "Piratas Fera", fruit: "Zoan Ancestral", fruitSpecific: "Ryu Ryu no Mi, Modelo: Pteranodonte", origin: "Grand Line", height: 613, bounty: 1390000000, img: "🔥", status: "Derrotado" },
+            { name: "Yamato", gender: "Feminino", affiliation: "Wano", fruit: "Zoan Mítica", fruitSpecific: "Inu Inu no Mi, Modelo: Makami", origin: "Grand Line", height: 263, bounty: 0, img: "🐺", status: "Vivo" },
+            { name: "Enel", gender: "Masculino", affiliation: "Skypiea", fruit: "Logia", fruitSpecific: "Goro Goro no Mi", origin: "Grand Line", height: 266, bounty: 0, img: "⚡", status: "Vivo" }
+        ];
+
+        const allFruitsList = [
+            { name: "Gomu Gomu no Mi", hint: "O corpo do utilizador torna-se borracha.", owner: "Monkey D. Luffy" },
+            { name: "Mera Mera no Mi", hint: "Permite criar, controlar e transformar-se em fogo.", owner: "Ace / Sabo" },
+            { name: "Ope Ope no Mi", hint: "Cria um espaço esférico onde o usuário manipula tudo.", owner: "Trafalgar Law" },
+            { name: "Gura Gura no Mi", hint: "Dá a habilidade de gerar vibrações massivas (terremotos).", owner: "Whitebeard / Blackbeard" },
+            { name: "Yami Yami no Mi", hint: "Logia da escuridão que pode anular outros poderes.", owner: "Blackbeard" },
+            { name: "Hito Hito no Mi, Modelo: Nika", hint: "Dá ao corpo propriedades de borracha e liberdade limitada apenas pela imaginação.", owner: "Luffy" },
+            { name: "Tori Tori no Mi, Modelo: Fênix", hint: "Permite transformar-se em uma fênix de chamas azuis regenerativas.", owner: "Marco" },
+            { name: "Hana Hana no Mi", hint: "Permite brotar partes do corpo em qualquer superfície.", owner: "Nico Robin" },
+            { name: "Suna Suna no Mi", hint: "Permite criar e controlar areia, além de desidratar coisas.", owner: "Crocodile" },
+            { name: "Mero Mero no Mi", hint: "Transforma em pedra aqueles que sentem atração pelo usuário.", owner: "Boa Hancock" },
+            { name: "Goro Goro no Mi", hint: "Permite criar e transformar-se em eletricidade.", owner: "Enel" },
+            { name: "Pika Pika no Mi", hint: "Transforma o usuário em luz pura.", owner: "Kizaru" },
+            { name: "Magu Magu no Mi", hint: "Transforma o corpo em magma fervente.", owner: "Akainu" },
+            { name: "Hie Hie no Mi", hint: "Permite criar e controlar gelo.", owner: "Aokiji" },
+            { name: "Ito Ito no Mi", hint: "Permite criar e manipular fios extremamente cortantes.", owner: "Doflamingo" },
+            { name: "Bara Bara no Mi", hint: "Permite separar o próprio corpo em pedaços e voar.", owner: "Buggy" },
+            { name: "Nikyu Nikyu no Mi", hint: "Dá patas nas mãos que repelem qualquer coisa, até dor.", owner: "Kuma" },
+            { name: "Soru Soru no Mi", hint: "Permite manipular almas e dar vida a objetos.", owner: "Big Mom" },
+            { name: "Uo Uo no Mi, Modelo: Seiryu", hint: "Permite transformar-se em um Dragão Azure gigante.", owner: "Kaido" },
+            { name: "Zushi Zushi no Mi", hint: "Permite manipular a gravidade e atrair meteoros.", owner: "Fujitora" }
+        ];
+
+        let targetCharacter, targetFruit, attempts = 0, currentMode = 'classic', gameOver = false;
+
+        function initGame() {
+            targetCharacter = characters[Math.floor(Math.random() * characters.length)];
+            targetFruit = allFruitsList[Math.floor(Math.random() * allFruitsList.length)];
+            document.getElementById('fruitHint').innerText = `"${targetFruit.hint}"`;
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            document.getElementById('modeClassic').classList.toggle('hidden', mode !== 'classic');
+            document.getElementById('modeFruit').classList.toggle('hidden', mode !== 'fruit');
+            document.getElementById('btnClassic').classList.toggle('tab-active', mode === 'classic');
+            document.getElementById('btnFruit').classList.toggle('tab-active', mode === 'fruit');
+        }
+
+        function updateHints() {
+            const container = document.getElementById('hintContainer');
+            container.innerHTML = "";
+            if (attempts >= 3) addHintBadge("Afiliação: " + targetCharacter.affiliation, "bg-blue-600");
+            if (attempts >= 6) addHintBadge("Fruta: " + (targetCharacter.fruitSpecific || targetCharacter.fruit), "bg-purple-600");
+            if (attempts >= 9) addHintBadge("Estado: " + targetCharacter.status, "bg-rose-600");
+        }
+
+        function addHintBadge(text, colorClass) {
+            const badge = document.createElement('div');
+            badge.className = `${colorClass} px-5 py-2 rounded-full font-bold text-sm shadow-lg hint-pulse border border-white/20 flex items-center gap-2`;
+            badge.innerHTML = `<span class="text-lg">💡</span> <span>${text}</span>`;
+            document.getElementById('hintContainer').appendChild(badge);
+        }
+
+        const charInput = document.getElementById('charInput');
+        const resultsDiv = document.getElementById('results');
+
+        charInput.addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase();
+            if (val.length < 1) { resultsDiv.classList.add('hidden'); return; }
+            const filtered = characters.filter(c => c.name.toLowerCase().includes(val));
+            resultsDiv.innerHTML = filtered.map(c => `
+                <div class="p-4 hover:bg-slate-800 cursor-pointer flex items-center gap-4 border-b border-white/5 last:border-0" onclick="submitGuess('${c.name}')">
+                    <span class="text-4xl filter drop-shadow-md">${c.img.length > 2 ? '🏴‍☠️' : c.img}</span>
+                    <span class="font-bold text-2xl text-white">${c.name}</span>
+                </div>
+            `).join('');
+            resultsDiv.classList.toggle('hidden', filtered.length === 0);
+        });
+
+        window.submitGuess = (name) => {
+            if (gameOver) return;
+            const guessed = characters.find(c => c.name === name);
+            charInput.value = "";
+            resultsDiv.classList.add('hidden');
+            addGuessRow(guessed);
+            attempts++;
+            updateHints();
+            if (guessed.name === targetCharacter.name) winGame('character');
+        };
+
+        function addGuessRow(guessed) {
+            const row = document.createElement('div');
+            row.className = 'grid grid-cols-7 gap-3 text-center';
+            
+            const compare = (key, val) => val === targetCharacter[key] ? 'correct' : (key === 'fruit' && val !== 'Nenhuma' && targetCharacter[key] !== 'Nenhuma' ? 'partial' : 'wrong');
+            const getArrow = (c, t) => c < t ? ' ⬆️' : (c > t ? ' ⬇️' : '');
+            const genLetter = guessed.gender === "Masculino" ? "H" : (guessed.gender === "Feminino" ? "M" : "?");
+
+            const cells = [
+                { content: `<div class="bg-slate-900/90 p-4 rounded-2xl flex items-center justify-center text-6xl border-2 border-white/10 shadow-xl backdrop-blur-sm">${guessed.img.length > 2 ? '🏴‍☠️' : guessed.img}</div>` },
+                { content: `<div class="${compare('gender', guessed.gender)} p-2 rounded-2xl flex items-center justify-center font-bold border-b-4 shadow-xl text-lg uppercase">${genLetter}</div>` },
+                { content: `<div class="${compare('affiliation', guessed.affiliation)} p-2 rounded-2xl flex items-center justify-center font-bold border-b-4 shadow-xl text-[9px] md:text-[11px] leading-tight overflow-hidden">${guessed.affiliation}</div>` },
+                { content: `<div class="${compare('fruit', guessed.fruit)} p-2 rounded-2xl flex items-center justify-center font-bold border-b-4 shadow-xl text-[9px] md:text-[11px]">${guessed.fruit}</div>` },
+                { content: `<div class="${compare('origin', guessed.origin)} p-2 rounded-2xl flex items-center justify-center font-bold border-b-4 shadow-xl text-[10px] md:text-xs">${guessed.origin}</div>` },
+                { content: `<div class="${compare('height', guessed.height)} p-2 rounded-2xl flex flex-col items-center justify-center font-bold border-b-4 shadow-xl text-xs md:text-sm">${guessed.height}cm<span class="text-[10px]">${getArrow(guessed.height, targetCharacter.height)}</span></div>` },
+                { content: `<div class="${compare('bounty', guessed.bounty)} p-2 rounded-2xl flex flex-col items-center justify-center font-bold border-b-4 shadow-xl text-xs md:text-sm">${guessed.bounty === 0 ? '---' : (guessed.bounty >= 1000000000 ? (guessed.bounty/1000000000).toFixed(1) + 'B' : (guessed.bounty/1000000).toFixed(0) + 'M')}<span class="text-[10px]">${getArrow(guessed.bounty, targetCharacter.bounty)}</span></div>` }
+            ];
+
+            cells.forEach((cell, index) => {
+                const cellDiv = document.createElement('div');
+                cellDiv.className = 'reveal-cell';
+                cellDiv.style.animationDelay = `${index * 150}ms`;
+                cellDiv.innerHTML = cell.content;
+                row.appendChild(cellDiv);
+            });
+
+            document.getElementById('guesses').prepend(row);
+        }
+
+        const fruitInput = document.getElementById('fruitInput');
+        const fruitResultsDiv = document.getElementById('fruitResults');
+
+        fruitInput.addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase();
+            if (val.length < 1) { fruitResultsDiv.classList.add('hidden'); return; }
+            const filtered = allFruitsList.filter(f => f.name.toLowerCase().includes(val) || f.owner.toLowerCase().includes(val));
+            fruitResultsDiv.innerHTML = filtered.map(f => `
+                <div class="p-4 hover:bg-slate-800 cursor-pointer border-b border-white/5 transition-colors" onclick="submitFruitGuess('${f.name}')">
+                    <div class="font-bold text-xl text-yellow-500">${f.name}</div>
+                    <div class="text-sm text-slate-400 italic font-medium">Utilizador: ${f.owner}</div>
+                </div>
+            `).join('');
+            fruitResultsDiv.classList.remove('hidden');
+        });
+
+        window.submitFruitGuess = (name) => {
+            if (name.toLowerCase() === targetFruit.name.toLowerCase()) winGame('fruit');
+            else {
+                const feedback = document.getElementById('fruitFeedback');
+                feedback.innerText = "⚓ Resposta Errada! Tenta novamente.";
+                feedback.className = "mt-4 font-bold text-xl text-red-500 animate-bounce";
+                fruitInput.value = "";
+                fruitResultsDiv.classList.add('hidden');
+                setTimeout(() => feedback.classList.remove('animate-bounce'), 1000);
+            }
+        };
+
+        function winGame(type) {
+            gameOver = true;
+            const delay = type === 'character' ? 1500 : 500;
+            setTimeout(() => {
+                document.getElementById('winModal').classList.remove('hidden');
+                const display = document.getElementById('winnerDisplay');
+                if (type === 'character') {
+                    display.innerHTML = `<div class="text-9xl mb-4 drop-shadow-[0_0_30px_rgba(255,255,255,0.3)]">${targetCharacter.img.length > 2 ? '🏴‍☠️' : targetCharacter.img}</div><div class="text-3xl font-black uppercase text-white tracking-widest">${targetCharacter.name}</div>`;
+                    document.getElementById('winStats').innerText = `Acertaste em ${attempts} tentativas!`;
+                } else {
+                    display.innerHTML = `<div class="text-9xl mb-4 drop-shadow-[0_0_30px_rgba(234,179,8,0.3)]">🍇</div><div class="text-3xl font-black uppercase text-white tracking-widest">${targetFruit.name}</div><div class="mt-4 py-2 px-6 bg-yellow-500/20 rounded-full border border-yellow-500/50 text-yellow-500 font-bold tracking-widest uppercase text-base">Usuário: ${targetFruit.owner}</div>`;
+                    document.getElementById('winStats').innerText = `Mestre das Devil Fruits!`;
+                }
+            }, delay);
+        }
+
+        window.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
+        initGame();
+    </script>
+</body>
+</html>
